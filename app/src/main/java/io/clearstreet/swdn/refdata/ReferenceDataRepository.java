@@ -4,15 +4,15 @@ import io.clearstreet.swdn.api.ReferenceDataApi;
 import io.clearstreet.swdn.model.Account;
 import io.clearstreet.swdn.model.Instrument;
 import io.clearstreet.swdn.model.Member;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
+
+import java.util.*;
 
 public class ReferenceDataRepository implements ReferenceDataApi {
 
   private final Map<String, Member> members = new HashMap<>();
   private final Map<String, Account> accounts = new HashMap<>();
   private final Map<String, Instrument> instruments = new HashMap<>();
+  private final Map<String, Set<String>> memberAccounts = new HashMap<>();
 
   @Override
   public boolean enterInstrument(Instrument instrument) {
@@ -23,12 +23,15 @@ public class ReferenceDataRepository implements ReferenceDataApi {
   @Override
   public boolean enterAccount(Account account) {
     accounts.put(account.accountName(), account);
+    memberAccounts.computeIfAbsent(account.memberName(), k -> new HashSet<>())
+        .add(account.accountName());
     return true;
   }
 
   @Override
   public boolean enterMember(Member member) {
     members.put(member.memberName(), member);
+    memberAccounts.putIfAbsent(member.memberName(), new HashSet<>());
     return true;
   }
 
@@ -42,5 +45,9 @@ public class ReferenceDataRepository implements ReferenceDataApi {
 
   public Optional<Member> getMember(String memberName) {
     return Optional.ofNullable(members.get(memberName));
+  }
+
+  public Set<String> getMemberAccounts(String memberName) {
+    return memberAccounts.getOrDefault(memberName, Collections.emptySet());
   }
 }
